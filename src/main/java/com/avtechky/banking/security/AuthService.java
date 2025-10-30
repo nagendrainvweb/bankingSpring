@@ -5,6 +5,7 @@ import com.avtechky.banking.data.LoginResponseDto;
 import com.avtechky.banking.data.SignupRequestDto;
 import com.avtechky.banking.data.SignupResponseDto;
 import com.avtechky.banking.entity.User;
+import com.avtechky.banking.error.UserAlreadyExistsException;
 import com.avtechky.banking.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -32,7 +33,7 @@ public class AuthService {
 
     public SignupResponseDto signup(SignupRequestDto signupRequestDto) {
         User user = userRepository.findByUsername(signupRequestDto.getUserName()).orElse(null);
-        if(user != null) throw new IllegalStateException("User already exists");
+        if(user != null) throw new UserAlreadyExistsException("User already exists");
          user = userRepository.save(
                 User.builder().
                         username(signupRequestDto.getUserName())

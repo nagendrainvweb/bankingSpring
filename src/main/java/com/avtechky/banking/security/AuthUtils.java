@@ -28,4 +28,12 @@ public class AuthUtils {
                 .signWith(getSecretKey())
                 .compact();
     }
+
+
+    public String getUsernameFromToken(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(jwtSecretKey)
+                .build()
+                .parseClaimsJws(token).getBody().getSubject();
+    }
 }
