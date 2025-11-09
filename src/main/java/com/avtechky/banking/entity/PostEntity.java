@@ -1,9 +1,6 @@
 package com.avtechky.banking.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -14,7 +11,8 @@ import java.time.LocalDateTime;
 @ToString
 @NoArgsConstructor
 @AllArgsConstructor
-public class Post extends  BaseEntity{
+@Table(name = "post_master")
+public class PostEntity extends  BaseEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -22,6 +20,6 @@ public class Post extends  BaseEntity{
     private String description;
     private String content;
     private String image;
-    private long createdBy;
-    private long updatedBy;
+    private Long createdBy;
+    private Long updatedBy;
 }

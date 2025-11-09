@@ -1,4 +1,4 @@
-package com.avtechky.banking.security;
+package com.avtechky.banking.service;
 
 import com.avtechky.banking.data.LoginRequestDto;
 import com.avtechky.banking.data.LoginResponseDto;
@@ -7,6 +7,7 @@ import com.avtechky.banking.data.SignupResponseDto;
 import com.avtechky.banking.entity.User;
 import com.avtechky.banking.error.UserAlreadyExistsException;
 import com.avtechky.banking.repository.UserRepository;
+import com.avtechky.banking.security.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;

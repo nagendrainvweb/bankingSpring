@@ -4,7 +4,7 @@ import com.avtechky.banking.data.LoginRequestDto;
 import com.avtechky.banking.data.LoginResponseDto;
 import com.avtechky.banking.data.SignupRequestDto;
 import com.avtechky.banking.data.SignupResponseDto;
-import com.avtechky.banking.security.AuthService;
+import com.avtechky.banking.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
