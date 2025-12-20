@@ -71,12 +71,22 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
         } catch (ExpiredJwtException e) {
             log.warn("JWT expired: {}", e.getMessage());
-            exceptionResolver.resolveException(request, response, null, e);
-            return;
+           if(!response.isCommitted()) {
+               response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+               response.setContentType("application/json");
+               response.getWriter().write("{\"error\":\"" + e.getMessage().replace("\"","\\\"") + "\"}");
+               response.flushBuffer();
+           }
+           return;
         } catch (Exception e) {
             log.error("Error processing authentication", e);
             exceptionResolver.resolveException(request, response, null, e);
-            return;
+            if(!response.isCommitted()) {
+                response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                response.setContentType("application/json");
+                response.getWriter().write("{\"error\":\"" + e.getMessage().replace("\"","\\\"") + "\"}");
+                response.flushBuffer();
+            }
         }
     }
 }

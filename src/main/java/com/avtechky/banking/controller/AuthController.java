@@ -1,9 +1,6 @@
 package com.avtechky.banking.controller;
 
-import com.avtechky.banking.data.LoginRequestDto;
-import com.avtechky.banking.data.LoginResponseDto;
-import com.avtechky.banking.data.SignupRequestDto;
-import com.avtechky.banking.data.SignupResponseDto;
+import com.avtechky.banking.data.*;
 import com.avtechky.banking.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -27,5 +24,10 @@ public class AuthController {
     @PostMapping("/signup")
     public ResponseEntity<SignupResponseDto> signup(@RequestBody SignupRequestDto signupRequestDto) {
         return ResponseEntity.ok(authService.signup(signupRequestDto));
+    }
+
+    @PostMapping("/refreshToken")
+    public ResponseEntity<LoginResponseDto> refreshToken(@RequestBody RefreshTokenRequestDto refreshTokenRequestDto) {
+        return ResponseEntity.ok(authService.refreshToken(refreshTokenRequestDto));
     }
 }

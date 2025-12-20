@@ -1,7 +1,11 @@
 package com.avtechky.banking.controller;
 
+import com.avtechky.banking.data.MessageDto;
+import com.avtechky.banking.data.PostCommentDto;
 import com.avtechky.banking.data.PostDto;
+import com.avtechky.banking.data.PostLikeDto;
 import com.avtechky.banking.entity.PostEntity;
+import com.avtechky.banking.entity.PostLikeEntity;
 import com.avtechky.banking.service.PostService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -43,8 +47,23 @@ public class PostController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deletePost(@PathVariable Long id) {
-        postService.deletePost(id);
-        return ResponseEntity.ok("Post deleted Successfully");
+    public ResponseEntity<MessageDto> deletePost(@PathVariable Long id) {
+
+        return ResponseEntity.ok(postService.deletePost(id));
+    }
+
+    @PostMapping("/like")
+    public ResponseEntity<MessageDto> setPostLike(@RequestBody PostLikeDto postLikeDto) {
+        return ResponseEntity.ok(postService.setPostLike(postLikeDto));
+    }
+
+    @PostMapping("/comment")
+    public ResponseEntity<MessageDto> postComment(@RequestBody PostCommentDto postCommentDto) {
+        return ResponseEntity.ok(postService.postComment(postCommentDto));
+    }
+
+    @PutMapping("/comment")
+    public ResponseEntity<MessageDto> updatePostComment(@RequestBody PostCommentDto postCommentDto) {
+        return ResponseEntity.ok(postService.updatePostComment(postCommentDto));
     }
 }

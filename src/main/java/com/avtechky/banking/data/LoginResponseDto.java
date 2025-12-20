@@ -9,5 +9,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class LoginResponseDto {
     String accessToken;
+    String refreshToken;
     Long userId;
 }

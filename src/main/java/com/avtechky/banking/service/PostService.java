@@ -1,13 +1,24 @@
 package com.avtechky.banking.service;
 
+import com.avtechky.banking.data.MessageDto;
+import com.avtechky.banking.data.PostCommentDto;
 import com.avtechky.banking.data.PostDto;
+import com.avtechky.banking.data.PostLikeDto;
+import com.avtechky.banking.entity.PostCommentEntity;
 import com.avtechky.banking.entity.PostEntity;
+import com.avtechky.banking.entity.PostLikeEntity;
 import com.avtechky.banking.entity.User;
 import com.avtechky.banking.mapper.PostMapper;
+import com.avtechky.banking.repository.PostCommentRepository;
+import com.avtechky.banking.repository.PostLikeRepository;
 import com.avtechky.banking.repository.PostRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +31,16 @@ import java.util.Optional;
 public class PostService {
 
     private final PostRepository postRepository;
+    private final PostLikeRepository postLikeRepository;
+    private final PostCommentRepository postCommentRepository;
 
+    private final String CACHE_MANGER_POST = "post";
+    private final String CACHE_MANGER_POSTS = "posts";
+
+    @Caching(
+            put = { @CachePut(cacheNames = CACHE_MANGER_POST, key = "#result.id")},
+            evict = {@CacheEvict(cacheNames = CACHE_MANGER_POSTS, allEntries = true)}
+    )
     public PostDto createPost(PostDto postDto) {
         try {
             final PostEntity postEntity = PostMapper.mapToEntity(postDto);
@@ -30,13 +50,16 @@ public class PostService {
             }
             postEntity.setUpdatedBy(user.getId());
             final PostEntity savedPost = postRepository.save(postEntity);
-            return PostMapper.mapToDto(savedPost);
+            return PostMapper.mapToDto(postEntity, getPostLike(postEntity, user), getPostComments(postEntity) );
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
 
-
+    @Caching(
+            put = { @CachePut(cacheNames = CACHE_MANGER_POST ,key = "#result.id")},
+            evict = {@CacheEvict(cacheNames = CACHE_MANGER_POSTS, allEntries = true)}
+    )
     public PostDto updatePost(Long id, PostDto postDto) {
         try {
             PostEntity existingPost = postRepository.findById(id)
@@ -48,20 +71,21 @@ public class PostService {
 
             existingPost.setUpdatedBy(currentUser.getId());
             existingPost.setImage(postDto.getImage());
-            final PostDto savedPost = PostMapper.mapToDto(postRepository.save(existingPost));
+            final PostDto savedPost = PostMapper.mapToDto(existingPost, getPostLike(existingPost, currentUser), getPostComments(existingPost) );
             return savedPost;
         }catch (Exception e) {
             throw new RuntimeException(e);
         }
         }
 
-
+    @Cacheable(cacheNames = CACHE_MANGER_POSTS)
     public List<PostDto> getAllPosts() {
         try {
+            final User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
             final List<PostEntity> postEntities = postRepository.findAll();
             List<PostDto> postDtos = new ArrayList<>();
             postEntities.forEach(postEntity -> {
-                PostDto postDto = PostMapper.mapToDto(postEntity);
+                PostDto postDto = PostMapper.mapToDto(postEntity, getPostLike(postEntity, user), getPostComments(postEntity) );
                 postDtos.add(postDto);
             });
             return postDtos;
@@ -70,17 +94,47 @@ public class PostService {
         }
     }
 
-    public Void deletePost(Long id) {
+    public PostLikeEntity getPostLike(PostEntity postEntity, User user) {
+        try {
+            final Optional<List<PostLikeEntity>> postLikeEntity = postLikeRepository.findByPostAndUser(postEntity, user);
+            if (postLikeEntity.isPresent() && !postLikeEntity.get().isEmpty()) {
+                return  postLikeEntity.get().getLast();
+            }
+        } catch (RuntimeException e) {
+            throw new RuntimeException(e);
+        }
+        return null;
+    }
+
+    public List<PostCommentEntity> getPostComments(PostEntity postEntity) {
+        try {
+            final Optional<List<PostCommentEntity>> postCommentEntities = postCommentRepository.findByPost(postEntity);
+            if (postCommentEntities.isPresent() && !postCommentEntities.get().isEmpty()) {
+                return postCommentEntities.get();
+            }
+        } catch (RuntimeException e) {
+            throw new RuntimeException(e);
+        }
+        return new ArrayList<>();
+    }
+
+    @Caching(
+            evict = {
+                    @CacheEvict(cacheNames = CACHE_MANGER_POSTS, allEntries = true),
+                    @CacheEvict(cacheNames = CACHE_MANGER_POST, key = "#id")
+            }
+    )
+    public MessageDto deletePost(Long id) {
         try {
             PostEntity existingPost = postRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Post not found with id: " + id));
             postRepository.delete(existingPost);
-            return null;
+            return new MessageDto("Post deleted Successfully") ;
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
-
+    @CacheEvict(cacheNames = "posts", allEntries = true)
     public List<PostDto> createMultiplePost(List<PostDto> posts) {
         try {
             List<PostEntity> postEntities = new ArrayList<>();
@@ -93,7 +147,7 @@ public class PostService {
             List<PostEntity> savedPosts = postRepository.saveAll(postEntities);
             List<PostDto> savedPostDtos = new ArrayList<>();
             savedPosts.forEach(savedPost -> {
-                PostDto postDto = PostMapper.mapToDto(savedPost);
+                PostDto postDto = PostMapper.mapToDto(savedPost, getPostLike(savedPost, user), getPostComments(savedPost) );
                 savedPostDtos.add(postDto);
             });
             return savedPostDtos;
@@ -102,11 +156,75 @@ public class PostService {
         }
     }
 
+    @Cacheable(cacheNames = CACHE_MANGER_POST)
     public PostDto getPost(Long id) {
         try{
+            final User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
             PostEntity postEntity  = postRepository.findById(id)
                     .orElseThrow(() -> new EntityNotFoundException("Post not found with id: " + id));
-            return PostMapper.mapToDto(postEntity);
+            return PostMapper.mapToDto(postEntity, getPostLike(postEntity, user), getPostComments(postEntity) );
+        }catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Caching(
+            evict = {
+                    @CacheEvict(cacheNames = CACHE_MANGER_POST, key = "#postLikeDto.postId"),
+                    @CacheEvict(cacheNames = CACHE_MANGER_POSTS, allEntries = true),
+            }
+    )
+    public MessageDto setPostLike(PostLikeDto postLikeDto) {
+        try{
+            final User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+            final PostEntity postEntity = postRepository.findById(postLikeDto.getPostId()).orElseThrow(() -> new EntityNotFoundException("Post not found with id: " + postLikeDto.getPostId()));
+            PostLikeEntity postLikeEntity = new PostLikeEntity();
+            postLikeEntity.setUser(user);
+            postLikeEntity.setPost(postEntity);
+            postLikeEntity.setLiked(postLikeDto.isLiked());
+            postLikeRepository.save(postLikeEntity);
+            return  new MessageDto("Post Like Successfully");
+        }catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Caching(
+            evict = {
+                    @CacheEvict(cacheNames = CACHE_MANGER_POST, key = "#postCommentDto.postId"),
+                    @CacheEvict(cacheNames = CACHE_MANGER_POSTS, allEntries = true),
+            }
+    )
+    public MessageDto postComment(PostCommentDto postCommentDto) {
+        try{
+            final User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+            final PostEntity existingPost = postRepository.findById(postCommentDto.getPostId()).orElseThrow(() -> new EntityNotFoundException("Post not found with id: " + postCommentDto.getPostId()));
+            PostCommentEntity postCommentEntity = new PostCommentEntity();
+            postCommentEntity.setUser(user);
+            postCommentEntity.setPost(existingPost);
+            postCommentEntity.setComment(postCommentDto.getComment());
+            postCommentRepository.save(postCommentEntity);
+            return new MessageDto("Post Comment Successfully");
+        }catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Caching(
+            evict = {
+                    @CacheEvict(cacheNames = CACHE_MANGER_POSTS, allEntries = true),
+            }
+    )
+    public MessageDto updatePostComment(PostCommentDto postCommentDto) {
+        try{
+            final User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+            final PostCommentEntity existingComment = postCommentRepository.findById(postCommentDto.getCommentId()).orElseThrow(()-> new EntityNotFoundException("Comment not found with id: " + postCommentDto.getCommentId()));
+            if(existingComment.getUser().getId() != user.getId()) {
+                throw new EntityNotFoundException("Post comment not found with user id: " + user.getId());
+            }
+            existingComment.setComment(postCommentDto.getComment());
+            postCommentRepository.save(existingComment);
+            return new MessageDto("Post Comment Successfully");
         }catch (Exception e) {
             throw new RuntimeException(e);
         }
