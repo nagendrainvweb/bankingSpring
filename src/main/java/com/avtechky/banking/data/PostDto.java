@@ -17,8 +17,9 @@ public class PostDto {
     private String description;
     private String content;
     private String image;
-    private Long createdBy;
-    private Long updatedBy;
+    private long createdBy;
+    private long updatedBy;
+    private UserDto user;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private PostLikeDto likes;

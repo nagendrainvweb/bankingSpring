@@ -29,6 +29,8 @@ public class User implements UserDetails {
     private String address;
     private String city;
     private String state;
+    private String imageUrl;
+    private Boolean isActive;
 
 
     @Override

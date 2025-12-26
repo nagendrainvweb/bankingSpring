@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 @ToString
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 @Table(name = "post_master")
 public class PostEntity extends  BaseEntity{
     @Id
@@ -22,4 +23,6 @@ public class PostEntity extends  BaseEntity{
     private String image;
     private Long createdBy;
     private Long updatedBy;
+    private Boolean deleted;
+    private Long deletedBy;
 }

@@ -4,6 +4,7 @@ import com.avtechky.banking.entity.PostCommentEntity;
 import com.avtechky.banking.entity.PostEntity;
 import com.avtechky.banking.entity.PostLikeEntity;
 import com.avtechky.banking.entity.User;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -16,5 +17,5 @@ public interface PostCommentRepository extends JpaRepository<PostCommentEntity, 
     public Optional<List<PostCommentEntity>> findByPostAndUser(PostEntity post, User user);
 
     public Optional<PostCommentEntity> findByUser(User user);
-    public Optional<List<PostCommentEntity>> findByPost(PostEntity post);
+    public Optional<List<PostCommentEntity>> findByPost(PostEntity post, Sort sort);
 }

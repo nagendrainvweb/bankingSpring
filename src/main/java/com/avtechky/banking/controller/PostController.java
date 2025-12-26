@@ -8,10 +8,13 @@ import com.avtechky.banking.entity.PostEntity;
 import com.avtechky.banking.entity.PostLikeEntity;
 import com.avtechky.banking.service.PostService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 
 @Controller
@@ -21,9 +24,19 @@ public class PostController {
 
     private final PostService postService;
 
-    @PostMapping
-    public ResponseEntity<PostDto> post(@RequestBody PostDto post) {
-        return ResponseEntity.ok(postService.createPost(post));
+//    private String title;
+//    private String description;
+//    private String content;
+//    private String image;
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<PostDto> createPost(
+            @RequestParam("title") String title,
+            @RequestParam("description") String description,
+            @RequestParam("content") String content,
+            @RequestParam("image") MultipartFile image
+    ) {
+        return ResponseEntity.ok(postService.createPost(title, description, content, image));
     }
 
     @PostMapping("/createAll")
@@ -66,4 +79,11 @@ public class PostController {
     public ResponseEntity<MessageDto> updatePostComment(@RequestBody PostCommentDto postCommentDto) {
         return ResponseEntity.ok(postService.updatePostComment(postCommentDto));
     }
+
+    @GetMapping("/me")
+    public ResponseEntity<List<PostDto>> getCurrentUserPosts() {
+        return ResponseEntity.ok(postService.getCurrentUserPosts());
+
+    }
+
 }

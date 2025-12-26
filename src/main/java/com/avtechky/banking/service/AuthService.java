@@ -7,6 +7,7 @@ import com.avtechky.banking.error.UserAlreadyExistsException;
 import com.avtechky.banking.repository.LoginLogRepository;
 import com.avtechky.banking.repository.UserRepository;
 import com.avtechky.banking.security.AuthUtils;
+import com.avtechky.banking.utils.FileUploadHelper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -15,6 +16,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.File;
 
 @Service
 @RequiredArgsConstructor
@@ -47,11 +51,18 @@ public class AuthService {
         return new LoginResponseDto(token,refreshToken, user.getId());
     }
 
-    public SignupResponseDto signup(SignupRequestDto signupRequestDto) {
-        User user = userRepository.findByUsername(signupRequestDto.getUserName()).orElse(null);
-        if(user != null) throw new UserAlreadyExistsException("User already exists");
-         user = userRepository.save(
-                User.builder().
+    public SignupResponseDto signup(SignupRequestDto signupRequestDto, MultipartFile image) {
+        try {
+            User user = userRepository.findByUsername(signupRequestDto.getUserName()).orElse(null);
+            if (user != null) throw new UserAlreadyExistsException("User already exists");
+            String fileName = "";
+                if(!image.isEmpty()){
+                    File uploadDir = FileUploadHelper.getUploadFileDir();
+                    fileName = System.currentTimeMillis() + "_" + image.getOriginalFilename();
+                    File uploadFile =  new File(FileUploadHelper.getUploadDirPath() + File.separator+ fileName);
+                    image.transferTo(uploadFile);
+                }
+                User userEntity =                     User.builder().
                         username(signupRequestDto.getUserName())
                         .password(passwordEncoder.encode(signupRequestDto.getPassword()))
                         .firstName(signupRequestDto.getFirstName())
@@ -61,9 +72,17 @@ public class AuthService {
                         .address(signupRequestDto.getAddress())
                         .city(signupRequestDto.getCity())
                         .state(signupRequestDto.getState())
-                        .build()
-        );
-         return new SignupResponseDto(user.getId(),user.getUsername());
+                        .build();
+                if(!fileName.isEmpty()){
+                    userEntity.setImageUrl("/"+ FileUploadHelper.ROOT_UPLOAD_PATH+"/"+ fileName);
+                }
+            user = userRepository.save(
+                userEntity
+            );
+            return new SignupResponseDto(user.getId(), user.getUsername());
+        }catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
 

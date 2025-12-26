@@ -1,31 +1,23 @@
 package com.avtechky.banking.mapper;
 
-import com.avtechky.banking.data.AccountDto;
-import com.avtechky.banking.data.PostCommentDto;
-import com.avtechky.banking.data.PostDto;
-import com.avtechky.banking.data.PostLikeDto;
-import com.avtechky.banking.entity.Account;
-import com.avtechky.banking.entity.PostCommentEntity;
-import com.avtechky.banking.entity.PostEntity;
-import com.avtechky.banking.entity.PostLikeEntity;
+import com.avtechky.banking.data.*;
+import com.avtechky.banking.entity.*;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class PostMapper {
     public static PostEntity mapToEntity(PostDto postDto) {
-        return new PostEntity(
-                postDto.getId(),
-                postDto.getTitle(),
-                postDto.getDescription(),
-                postDto.getContent(),
-                postDto.getImage(),
-                postDto.getCreatedBy(),
-                postDto.getUpdatedBy()
-        );
+        return  PostEntity.builder().id(postDto.getId())
+                        .title(postDto.getTitle())
+                                .content(postDto.getContent())
+                                        .description(postDto.getDescription())
+                                                .image(postDto.getImage())
+                                                        .build();
+
     }
 
-    public static PostDto mapToDto(PostEntity postEntity, PostLikeEntity postLikeEntity, List<PostCommentEntity> commentEntityList) {
+    public static PostDto mapToDto(PostEntity postEntity, PostLikeEntity postLikeEntity, List<PostCommentDto> commentDtoList, UserDto user) {
         return new PostDto(
                 postEntity.getId(),
                 postEntity.getTitle(),
@@ -33,23 +25,13 @@ public class PostMapper {
                 postEntity.getContent(),
                 postEntity.getImage(),
                 postEntity.getCreatedBy(),
-                postEntity.getUpdatedBy(),
+                postEntity.getUpdatedBy() == null ? postEntity.getCreatedBy() : postEntity.getUpdatedBy(),
+                user,
                 postEntity.getCreatedAt(),
                 postEntity.getUpdatedAt(),
                 likeMapToDto(postLikeEntity),
-                commentMapToDto(commentEntityList)
+                commentDtoList
         );
-    }
-
-    public static List<PostCommentDto> commentMapToDto(List<PostCommentEntity> postCommentEntityList) {
-        if (postCommentEntityList == null || postCommentEntityList.isEmpty()) {
-            return new ArrayList<>();
-        }
-        List<PostCommentDto> postCommentDtoList = new ArrayList<>();
-        for (PostCommentEntity postCommentEntity : postCommentEntityList) {
-            postCommentDtoList.add(new PostCommentDto(postCommentEntity.getPost().getId(),  postCommentEntity.getId(),postCommentEntity.getComment()));
-        }
-        return postCommentDtoList;
     }
 
     public static PostLikeDto likeMapToDto(PostLikeEntity postLikeEntity) {
@@ -59,5 +41,16 @@ public class PostMapper {
                 postLikeEntity.isLiked(),
                 postLikeEntity.getId()
         );
+    }
+
+    public static PostCommentDto commentEntityToDto(PostCommentEntity postCommentEntity, UserDto user) {
+        return PostCommentDto.builder()
+                .commentId(postCommentEntity.getId())
+                .comment(postCommentEntity.getComment())
+                .postId(postCommentEntity.getPost().getId())
+                .createdAt(postCommentEntity.getCreatedAt())
+                .updatedAt(postCommentEntity.getUpdatedAt())
+                .user(user)
+                .build();
     }
 }

@@ -9,6 +9,6 @@ import lombok.*;
 @Setter
 public class PostLikeDto {
     private Long postId;
-    private boolean isLiked;
+    private Boolean isLiked;
     private Long likesId;
 }
